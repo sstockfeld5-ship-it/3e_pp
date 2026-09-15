@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QCM : L'Énergie Cinétique</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --success: #34a853;
+            --error: #ea4335;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #202124;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .app-container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 500px;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            padding: 30px 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #e8eaed;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .question-number {
+            font-size: 0.9rem;
+            color: #5f6368;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            line-height: 1.4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .question-text svg {
+            max-width: 120px;
+            height: auto;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option-btn {
+            background-color: #f1f3f4;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            padding: 15px 12px;
+            font-size: 1.05rem;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+        }
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+        .option-btn.correct {
+            background-color: #e6f4ea;
+            border-color: var(--success);
+            color: #137333;
+        }
+        .option-btn.wrong {
+            background-color: #fce8e6;
+            border-color: var(--error);
+            color: #c5221f;
+        }
+        .next-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 25px;
+            cursor: pointer;
+            width: 100%;
+            display: none;
+            box-shadow: 0 4px 6px rgba(26, 115, 232, 0.3);
+        }
+        #result-screen {
+            display: none;
+        }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 8px solid var(--primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0 auto 20px auto;
+            color: var(--primary);
+        }
+        .restart-btn {
+            background-color: var(--text);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 20px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .feedback {
+            font-weight: bold;
+            margin-top: 15px;
+            min-height: 24px;
+            font-size: 0.95rem;
+        }
+        /* Style spécifique pour afficher joliment la fraction 1/2 */
+        .fraction {
+            display: inline-block;
+            text-align: center;
+            vertical-align: middle;
+            margin: 0 2px;
+        }
+        .fraction > span {
+            display: block;
+            padding: 0.1em;
+        }
+        .fraction span.fdn {border-top: 2px solid currentcolor;}
+        .fraction span.fup {padding-bottom: 0px;}
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="quiz-screen">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+        <div class="question-number" id="q-number">Question 1 / 10</div>
+        
+        <div class="question-text" id="q-text">
+            <!-- La question et le SVG apparaitront ici -->
+        </div>
+
+        <div class="options-container" id="options">
+            <!-- Les boutons de réponses apparaitront ici -->
+        </div>
+
+        <div class="feedback" id="feedback-msg"></div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">Question suivante</button>
+    </div>
+
+    <div id="result-screen">
+        <h2>Bilan du QCM</h2>
+        <div class="score-circle" id="score-display">0/10</div>
+        <h3 id="score-message"></h3>
+        <button class="restart-btn" onclick="restartQuiz()">Recommencer l'entraînement</button>
+    </div>
+</div>
+
+<script>
+    // Création de la belle fraction 1/2 en HTML
+    const fractionUnDemi = '<div class="fraction"><span class="fup">1</span><span class="fdn">2</span></div>';
+
+    const quizData = [
+        {
+            question: "Lorsqu'une balle tombe et s'écrase dans le sable, qu'est-ce qui prouve visuellement qu'elle a beaucoup d'énergie ?",
+            svg: `<svg viewBox="0 0 100 100"><rect x="10" y="60" width="80" height="40" fill="#d7ccc8"/><circle cx="50" cy="40" r="15" fill="#f44336"/><path d="M 30 65 Q 50 90 70 65" fill="#a1887f"/></svg>`,
+            options: ["Le trou dans le sable est très grand.", "Le trou dans le sable est minuscule.", "La balle change de couleur en tombant."],
+            correct: 0,
+            feedback: "Exact ! Plus le trou est grand (déformation), plus l'énergie au moment du choc était forte."
+        },
+        {
+            question: "Je lâche la même balle d'une hauteur de 20 cm, puis d'une hauteur de 1 mètre. Dans quel cas frappera-t-elle le sable le PLUS VITE ?",
+            svg: `<svg viewBox="0 0 100 100"><line x1="20" y1="10" x2="20" y2="90" stroke="#333" stroke-width="4"/><circle cx="50" cy="20" r="10" fill="#2196f3"/><path d="M 50 35 L 50 70 L 45 60 M 50 70 L 55 60" stroke="#f44336" stroke-width="3" fill="none"/></svg>`,
+            options: ["Lâchée de 20 cm (plus bas).", "Lâchée de 1 mètre (plus haut).", "La vitesse sera exactement la même."],
+            correct: 1,
+            feedback: "Bien joué ! Plus un objet tombe de haut, plus il a le temps d'accélérer."
+        },
+        {
+            question: "Suite de l'expérience : Puisque la balle lâchée de 1 m va plus vite, son énergie de mouvement (énergie cinétique) est...",
+            svg: `<svg viewBox="0 0 100 100"><path d="M 20 80 L 80 20 L 80 80 Z" fill="#4caf50"/><text x="45" y="70" fill="white" font-weight="bold" font-size="20">+</text></svg>`,
+            options: ["Plus petite.", "Nulle (égale à zéro).", "Plus grande."],
+            correct: 2,
+            feedback: "C'est ça ! Si la vitesse augmente, l'énergie cinétique augmente aussi."
+        },
+        {
+            question: "Je lâche une balle LOURDE (24g) et une balle LÉGÈRE (3g) de la même hauteur. Laquelle va creuser le trou le plus profond ?",
+            svg: `<svg viewBox="0 0 100 100"><circle cx="30" cy="50" r="20" fill="#757575"/><text x="30" y="55" fill="white" font-size="12" text-anchor="middle">24g</text><circle cx="75" cy="50" r="10" fill="#bdbdbd"/><text x="75" y="53" fill="black" font-size="10" text-anchor="middle">3g</text></svg>`,
+            options: ["La balle légère (3g).", "La balle lourde (24g).", "Elles creusent exactement le même trou."],
+            correct: 1,
+            feedback: "Parfait ! Une masse plus grande donne une énergie cinétique plus importante lors du choc."
+        },
+        {
+            question: "Finalement, de quoi dépend l'énergie cinétique d'un véhicule sur la route ?",
+            svg: `<svg viewBox="0 0 100 100"><rect x="20" y="40" width="60" height="20" rx="5" fill="#ff9800"/><circle cx="35" cy="60" r="10" fill="#333"/><circle cx="65" cy="60" r="10" fill="#333"/><line x1="85" y1="45" x2="95" y2="45" stroke="#f44336" stroke-width="2"/><line x1="85" y1="55" x2="95" y2="55" stroke="#f44336" stroke-width="2"/></svg>`,
+            options: ["De sa marque et de son modèle.", "De sa couleur et de la météo.", "De sa MASSE et de sa VITESSE."],
+            correct: 2,
+            feedback: "Exact ! C'est pour cela que les camions (lourds) ou les voitures rapides sont très dangereux."
+        },
+        {
+            question: "Quelle est la formule correcte pour calculer l'énergie cinétique (Ec) ?",
+            svg: `<svg viewBox="0 0 100 100"><rect x="20" y="10" width="60" height="80" rx="5" fill="#37474f"/><rect x="30" y="20" width="40" height="20" fill="#cfd8dc"/><circle cx="40" cy="55" r="5" fill="#ef5350"/><circle cx="60" cy="55" r="5" fill="#fff"/><circle cx="40" cy="75" r="5" fill="#fff"/><circle cx="60" cy="75" r="5" fill="#fff"/></svg>`,
+            options: [
+                `Ec = ${fractionUnDemi} &times; m &times; v&sup2;`, 
+                "Ec = m + v", 
+                "Ec = 2 &times; m &times; v"
+            ],
+            correct: 0,
+            feedback: "Bravo ! On multiplie un demi (1/2) par la masse, puis par la vitesse au carré."
+        },
+        {
+            question: "Dans cette formule, l'unité obligatoire de la MASSE (m) est :",
+            svg: `<svg viewBox="0 0 100 100"><path d="M 30 80 L 70 80 L 60 40 L 40 40 Z" fill="#9e9e9e"/><rect x="45" y="30" width="10" height="10" fill="#616161"/><text x="50" y="70" fill="white" font-size="20" text-anchor="middle" font-weight="bold">m</text></svg>`,
+            options: ["Le Gramme (g).", "Le Kilogramme (kg).", "Le Litre (L)."],
+            correct: 1,
+            feedback: "C'est bien le kilogramme (kg). Attention aux pièges dans les exercices !"
+        },
+        {
+            question: "L'unité obligatoire de la VITESSE (v) pour que le calcul fonctionne est :",
+            svg: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="#333" stroke-width="4" fill="none"/><line x1="50" y1="50" x2="80" y2="30" stroke="#f44336" stroke-width="4"/><circle cx="50" cy="50" r="5" fill="#333"/></svg>`,
+            options: ["Le kilomètre par heure (km/h).", "Le centimètre (cm).", "Le mètre par seconde (m/s)."],
+            correct: 2,
+            feedback: "Exact ! Il faudra souvent convertir les km/h en m/s avant de taper sur la calculatrice."
+        },
+        {
+            question: "Le résultat du calcul (l'Énergie Cinétique) sera exprimé en :",
+            svg: `<svg viewBox="0 0 100 100"><polygon points="50,10 80,40 60,40 60,90 40,90 40,40 20,40" fill="#ffeb3b" stroke="#fbc02d" stroke-width="2"/></svg>`,
+            options: ["Des Degrés Celsius (°C).", "Des Joules (J).", "Des Volts (V)."],
+            correct: 1,
+            feedback: "Parfait ! L'énergie se mesure toujours en Joules (J)."
+        },
+        {
+            question: "La sécurité routière dit que la VITESSE est le facteur le plus grave. Pourquoi ?",
+            svg: `<svg viewBox="0 0 100 100"><text x="50" y="60" font-size="40" font-weight="bold" fill="#d32f2f" text-anchor="middle">v&sup2;</text></svg>`,
+            options: [
+                "Car les freins de la voiture chauffent trop.", 
+                "Car la vitesse est 'au carré' (v&sup2;), ce qui multiplie l'énergie de façon géante.", 
+                "Car la masse de la voiture disparaît quand on roule vite."
+            ],
+            correct: 1,
+            feedback: "C'est la clé de la leçon ! Si la vitesse double, l'énergie est multipliée par 4."
+        }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let answered = false;
+
+    const qNumberEl = document.getElementById('q-number');
+    const qTextEl = document.getElementById('q-text');
+    const optionsEl = document.getElementById('options');
+    const nextBtn = document.getElementById('next-btn');
+    const progressEl = document.getElementById('progress');
+    const feedbackEl = document.getElementById('feedback-msg');
+
+    function loadQuestion() {
+        answered = false;
+        nextBtn.style.display = 'none';
+        feedbackEl.textContent = '';
+        feedbackEl.style.color = 'inherit';
+        
+        const q = quizData[currentQuestion];
+        qNumberEl.textContent = `Question ${currentQuestion + 1} / ${quizData.length}`;
+        qTextEl.innerHTML = `${q.svg} <span>${q.question}</span>`;
+        
+        progressEl.style.width = `${((currentQuestion) / quizData.length) * 100}%`;
+        
+        optionsEl.innerHTML = '';
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span style="font-weight:bold; margin-right:15px; color:#1a73e8; min-width: 20px;">${String.fromCharCode(65 + index)}.</span> <span>${opt}</span>`;
+            btn.onclick = () => selectOption(index, btn);
+            optionsEl.appendChild(btn);
+        });
+    }
+
+    function selectOption(index, btnSelected) {
+        if (answered) return;
+        answered = true;
+        
+        const q = quizData[currentQuestion];
+        const buttons = optionsEl.querySelectorAll('.option-btn');
+        
+        buttons.forEach((btn, i) => {
+            if (i === q.correct) {
+                btn.classList.add('correct');
+            } else if (i === index) {
+                btn.classList.add('wrong');
+            }
+            btn.style.cursor = 'default';
+        });
+
+        if (index === q.correct) {
+            score++;
+            feedbackEl.textContent = "✅ " + q.feedback;
+            feedbackEl.style.color = "var(--success)";
+        } else {
+            feedbackEl.textContent = "❌ " + q.feedback;
+            feedbackEl.style.color = "var(--error)";
+        }
+
+        nextBtn.style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion < quizData.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        
+        const scoreDisplay = document.getElementById('score-display');
+        const scoreMsg = document.getElementById('score-message');
+        
+        scoreDisplay.textContent = `${score}/${quizData.length}`;
+        
+        if (score >= 8) {
+            scoreMsg.innerHTML = "🏆 Excellent travail !<br>Tu maîtrises parfaitement la formule.";
+            scoreDisplay.style.color = "var(--success)";
+            scoreDisplay.style.borderColor = "var(--success)";
+        } else if (score >= 5) {
+            scoreMsg.innerHTML = "👍 Bon effort !<br>Tu as compris l'essentiel, relis bien la formule.";
+            scoreDisplay.style.color = "#ff9800";
+            scoreDisplay.style.borderColor = "#ff9800";
+        } else {
+            scoreMsg.innerHTML = "💪 Accroche-toi !<br>N'hésite pas à refaire le test pour bien mémoriser la leçon.";
+            scoreDisplay.style.color = "var(--error)";
+            scoreDisplay.style.borderColor = "var(--error)";
+        }
+    }
+
+    function restartQuiz() {
+        currentQuestion = 0;
+        score = 0;
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    // Démarrage initial
+    loadQuestion();
+</script>
+
+</body>
+</html>
